@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Venta de Pollos – Parroquia Sagrada Familia</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--verde:#0F6E56;--verde-claro:#E1F5EE;--verde-medio:#1D9E75;--dorado:#BA7517;--dorado-claro:#FAEEDA;--rojo:#A32D2D;--rojo-claro:#FCEBEB;--gris-claro:#F1EFE8;--texto:#2C2C2A;--texto-muted:#5F5E5A;--borde:#D3D1C7;--radio:12px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--gris-claro);color:var(--texto);min-height:100vh;}
+
+.header{background:var(--verde);color:white;padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.15);}
+.header-title{font-family:'Playfair Display',serif;font-size:1.1rem;line-height:1.2;}
+.header-sub{font-size:.72rem;opacity:.8;margin-top:2px;}
+.btn-salir{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:white;padding:6px 14px;border-radius:20px;font-size:.8rem;cursor:pointer;font-family:'DM Sans',sans-serif;}
+
+.nav-tabs{display:flex;background:white;border-bottom:2px solid var(--borde);overflow-x:auto;}
+.tab{flex:1;min-width:100px;padding:.85rem .5rem;text-align:center;cursor:pointer;font-size:.78rem;font-weight:500;color:var(--texto-muted);border-bottom:3px solid transparent;transition:all .2s;white-space:nowrap;}
+.tab.active{color:var(--verde);border-bottom-color:var(--verde);}
+.tab-icon{font-size:1.1rem;display:block;margin-bottom:2px;}
+
+.page{display:none;padding:1.25rem;max-width:680px;margin:0 auto;}
+.page.active{display:block;}
+.card{background:white;border-radius:var(--radio);border:1px solid var(--borde);padding:1.25rem;margin-bottom:1rem;}
+.card-title{font-family:'Playfair Display',serif;font-size:1rem;color:var(--verde);margin-bottom:1rem;}
+
+.form-group{margin-bottom:.85rem;}
+label{display:block;font-size:.73rem;font-weight:600;color:var(--texto-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em;}
+input,select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--borde);border-radius:8px;font-size:.9rem;font-family:'DM Sans',sans-serif;color:var(--texto);background:white;transition:border-color .2s;-webkit-appearance:none;appearance:none;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--verde-medio);}
+textarea{resize:vertical;min-height:70px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;}
+@media(max-width:480px){.form-row{grid-template-columns:1fr;}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 20px;border-radius:8px;font-size:.88rem;font-weight:600;cursor:pointer;border:none;transition:all .18s;font-family:'DM Sans',sans-serif;}
+.btn-primary{background:var(--verde);color:white;}
+.btn-primary:hover{background:var(--verde-medio);}
+.btn-secondary{background:var(--gris-claro);color:#444;border:1px solid var(--borde);}
+.btn-danger{background:var(--rojo-claro);color:var(--rojo);border:1px solid #F7C1C1;}
+.btn-success{background:var(--verde-claro);color:var(--verde);border:1px solid #9FE1CB;}
+.btn-full{width:100%;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:600;}
+.badge-pending{background:var(--dorado-claro);color:var(--dorado);}
+.badge-delivered{background:var(--verde-claro);color:var(--verde);}
+
+.venta-item{background:white;border:1px solid var(--borde);border-radius:10px;padding:1rem;margin-bottom:.7rem;cursor:pointer;transition:border-color .2s,box-shadow .2s;}
+.venta-item:hover{border-color:var(--verde-medio);box-shadow:0 2px 8px rgba(15,110,86,.08);}
+.venta-item.entregado{border-left:3px solid var(--verde);background:#fafffe;}
+.venta-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;}
+.venta-nombre{font-weight:600;font-size:.92rem;}
+.venta-codigo{font-size:.75rem;color:var(--texto-muted);font-family:monospace;}
+.venta-meta{font-size:.78rem;color:var(--texto-muted);display:flex;gap:12px;flex-wrap:wrap;margin-top:4px;}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;align-items:center;justify-content:center;padding:1rem;}
+.modal-overlay.open{display:flex;}
+.modal{background:white;border-radius:16px;padding:1.5rem;width:100%;max-width:440px;max-height:90vh;overflow-y:auto;position:relative;}
+.modal-close{position:absolute;top:1rem;right:1rem;background:var(--gris-claro);border:none;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;color:var(--texto-muted);}
+
+.ticket{border:2px dashed var(--verde-medio);border-radius:12px;padding:1.25rem;text-align:center;background:var(--verde-claro);}
+.ticket-evento{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--verde);}
+.ticket-nombre{font-family:'Playfair Display',serif;font-size:1.25rem;margin:6px 0;color:var(--texto);}
+.ticket-codigo{font-family:monospace;font-size:1.8rem;font-weight:700;color:var(--verde);letter-spacing:.15em;background:white;border:1.5px solid var(--verde-medio);border-radius:8px;padding:8px 16px;display:inline-block;margin:8px 0;}
+.ticket-detalle{font-size:.78rem;color:var(--texto-muted);margin-top:4px;}
+#qr-container{display:flex;justify-content:center;margin:12px 0;}
+
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-bottom:1.25rem;}
+.stat-card{background:white;border:1px solid var(--borde);border-radius:10px;padding:.85rem;text-align:center;}
+.stat-number{font-size:1.6rem;font-weight:700;line-height:1;}
+.stat-label{font-size:.68rem;color:var(--texto-muted);margin-top:4px;text-transform:uppercase;letter-spacing:.04em;}
+.stat-verde .stat-number{color:var(--verde);}
+.stat-dorado .stat-number{color:var(--dorado);}
+.stat-rojo .stat-number{color:var(--rojo);}
+
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem;}
+.chip{padding:5px 12px;border-radius:20px;font-size:.78rem;font-weight:500;cursor:pointer;border:1.5px solid var(--borde);background:white;color:var(--texto-muted);transition:all .15s;}
+.chip.active{background:var(--verde);color:white;border-color:var(--verde);}
+
+.login-overlay{display:none;position:fixed;inset:0;background:var(--verde-claro);z-index:300;align-items:center;justify-content:center;padding:1.5rem;}
+.login-overlay.open{display:flex;}
+.login-box{background:white;border-radius:20px;padding:2rem;max-width:360px;width:100%;text-align:center;border:1px solid var(--borde);box-shadow:0 8px 32px rgba(15,110,86,.12);}
+.login-logo{font-size:2.8rem;margin-bottom:.5rem;}
+.login-title{font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--verde);margin-bottom:.25rem;}
+.login-sub{font-size:.82rem;color:var(--texto-muted);margin-bottom:1.25rem;line-height:1.5;}
+
+.status-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;font-size:.78rem;margin-bottom:1rem;font-weight:500;}
+.status-bar.ok{background:var(--verde-claro);color:var(--verde);}
+.status-bar.err{background:var(--rojo-claro);color:var(--rojo);}
+.status-bar.warn{background:var(--dorado-claro);color:var(--dorado);}
+.status-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0;}
+
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%) translateY(80px);background:var(--texto);color:white;padding:10px 20px;border-radius:24px;font-size:.85rem;font-weight:500;z-index:500;transition:transform .3s ease;white-space:nowrap;max-width:90vw;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.toast.success{background:var(--verde);}
+.toast.error{background:var(--rojo);}
+
+.spinner{border:3px solid var(--borde);border-top-color:var(--verde);border-radius:50%;width:22px;height:22px;animation:spin .7s linear infinite;display:inline-block;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.empty-state{text-align:center;padding:2.5rem 1rem;color:var(--texto-muted);font-size:.88rem;}
+.empty-icon{font-size:2.5rem;display:block;margin-bottom:.5rem;}
+
+.divider{border:none;border-top:1px solid var(--borde);margin:1rem 0;}
+.info-row{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--gris-claro);font-size:.85rem;}
+.info-row:last-child{border-bottom:none;}
+.info-key{color:var(--texto-muted);font-size:.78rem;}
+.info-val{font-weight:500;text-align:right;max-width:62%;}
+
+/* Caja de búsqueda y escáner alineados */
+.search-wrapper{display:flex;gap:8px;margin-bottom:.75rem;}
+.btn-scan{background:var(--verde);color:white;border:none;border-radius:8px;padding:0 12px;cursor:pointer;font-size:1.2rem;display:flex;align-items:center;justify-content:center;}
+#scanner-region{width:100%;background:black;border-radius:8px;overflow:hidden;margin-bottom:1rem;display:none;}
+
+.debug-box{background:#1a1a2e;color:#00ff88;font-family:monospace;font-size:.72rem;border-radius:8px;padding:.75rem;margin-top:.75rem;text-align:left;max-height:120px;overflow-y:auto;line-height:1.6;}
+.toggle-link{color:var(--verde-medio);cursor:pointer;font-size:.82rem;font-weight:600;text-decoration:underline;display:inline-block;margin-top:12px;}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="login-overlay open" id="login-overlay">
+  <div class="login-box">
+    <div class="login-logo">✝️🐔</div>
+    <div class="login-title" id="auth-title">Sagrada Familia</div>
+    <div class="login-sub" id="auth-sub">Venta de Pollos Asados · 7 de junio</div>
+
+    <div class="status-bar warn" id="fb-status">
+      <span class="status-dot"></span>
+      <span id="fb-status-text">Conectando...</span>
+    </div>
+
+    <div class="form-group" style="text-align:left; display:none;" id="group-nombre">
+      <label>Tu nombre completo</label>
+      <input type="text" id="login-nombre" placeholder="Ej: María González" />
+    </div>
+    <div class="form-group" style="text-align:left">
+      <label>Usuario</label>
+      <input type="text" id="login-user" placeholder="Ingresá tu usuario" />
+    </div>
+    <div class="form-group" style="text-align:left">
+      <label>Contraseña</label>
+      <input type="password" id="login-pass" placeholder="••••••••" />
+    </div>
+    
+    <button class="btn btn-primary btn-full" id="btn-auth" onclick="handleAuth()">Ingresar →</button>
+    <span class="toggle-link" id="auth-toggle" onclick="toggleAuthMode()">¿No tenés usuario? Registrarse</span>
+    <div class="debug-box" id="debug-log">Iniciando base de datos...</div>
+  </div>
+</div>
+
+<div class="header">
+  <div>
+    <div class="header-title">🐔 Pollos · Sagrada Familia</div>
+    <div class="header-sub" id="header-user">–</div>
+  </div>
+  <button class="btn-salir" onclick="logout()">Salir</button>
+</div>
+
+<div class="nav-tabs">
+  <div class="tab active" data-tab="vender" onclick="switchTab('vender')">
+    <span class="tab-icon">📋</span>Registrar
+  </div>
+  <div class="tab" data-tab="mis-ventas" onclick="switchTab('mis-ventas')">
+    <span class="tab-icon">📜</span>Mis ventas
+  </div>
+  <div class="tab admin-only" data-tab="evento" onclick="switchTab('evento')" style="display:none">
+    <span class="tab-icon">🎪</span>Entrega
+  </div>
+  <div class="tab admin-only" data-tab="resumen" onclick="switchTab('resumen')" style="display:none">
+    <span class="tab-icon">📊</span>Resumen
+  </div>
+</div>
+
+<div class="page active" id="tab-vender">
+  <div class="card">
+    <div class="card-title">🛒 Nueva venta</div>
+    <div class="form-row">
+      <div class="form-group"><label>Nombre *</label><input type="text" id="v-nombre" placeholder="Juan" /></div>
+      <div class="form-group"><label>Apellido *</label><input type="text" id="v-apellido" placeholder="Pérez" /></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Teléfono</label><input type="tel" id="v-telefono" placeholder="11 1234-5678" /></div>
+      <div class="form-group"><label>Cantidad de pollos *</label><input type="number" id="v-cantidad" min="1" max="99" value="1" /></div>
+    </div>
+    <div class="form-group"><label>Dirección / Referencia</label><input type="text" id="v-direccion" placeholder="Capilla San Juan Pablo II" /></div>
+    <div class="form-group"><label>Intermediario (si aplica)</label><input type="text" id="v-intermediario" placeholder="Nombre del sub-vendedor" /></div>
+    <div class="form-group">
+      <label>Estado del pago</label>
+      <select id="v-pago">
+        <option value="pendiente">⏳ Pendiente de pago</option>
+        <option value="transferencia">✅ Pagó por transferencia</option>
+        <option value="efectivo">💵 Pagó en efectivo</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Observaciones</label><textarea id="v-obs" placeholder="Ej: lleva bandeja, avisarle por WhatsApp..."></textarea></div>
+    <button class="btn btn-primary btn-full" id="btn-registrar" onclick="registrarVenta()">✅ Registrar y generar código</button>
+  </div>
+</div>
+
+<div class="page" id="tab-mis-ventas">
+  <div class="card">
+    <div class="card-title">📜 Mis ventas</div>
+    <div class="chips" id="mis-chips">
+      <div class="chip active" onclick="filtrarMis('todos',this)">Todos</div>
+      <div class="chip" onclick="filtrarMis('pendiente',this)">Pendientes</div>
+      <div class="chip" onclick="filtrarMis('entregado',this)">Entregados</div>
+    </div>
+    <div id="mis-lista"><div class="empty-state"><span class="spinner"></span></div></div>
+  </div>
+</div>
+
+<div class="page" id="tab-evento">
+  <div class="card">
+    <div class="card-title">🔍 Entrega de Pedidos</div>
+    
+    <div class="search-wrapper">
+      <input type="text" id="evento-search" placeholder="Buscar por código, nombre o apellido..." oninput="renderEvento()" />
+      <button class="btn-scan" onclick="toggleCamera()" title="Escanear QR con la cámara">📷 Scan</button>
+    </div>
+
+    <div id="scanner-region"></div>
+
+    <div class="chips" id="evento-chips">
+      <div class="chip active" onclick="filtrarEvento('todos',this)">Todos</div>
+      <div class="chip" onclick="filtrarEvento('pendiente',this)">Sin entregar</div>
+      <div class="chip" onclick="filtrarEvento('entregado',this)">Entregados</div>
+    </div>
+  </div>
+  <div id="evento-lista"><div class="empty-state"><span class="spinner"></span></div></div>
+</div>
+
+<div class="page" id="tab-resumen">
+  <div class="stats-grid">
+    <div class="stat-card stat-dorado"><div class="stat-number" id="st-total">–</div><div class="stat-label">Total pollos</div></div>
+    <div class="stat-card stat-verde"><div class="stat-number" id="st-entregados">–</div><div class="stat-label">Entregados</div></div>
+    <div class="stat-card stat-rojo"><div class="stat-number" id="st-pendientes">–</div><div class="stat-label">Pendientes</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">📊 Por vendedor</div>
+    <div id="res-vendedores"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">💰 Recaudación estimada</div>
+    <div id="res-recaudacion" style="font-size:1.6rem;font-weight:700;color:var(--verde)"></div>
+    <p style="font-size:.75rem;color:var(--texto-muted);margin-top:4px">$22.000 por pollo</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-ticket">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-ticket')">✕</button>
+    <h2 style="font-family:'Playfair Display',serif;color:var(--verde);font-size:1.1rem;text-align:center;margin-bottom:1rem">🎟️ Ticket generado</h2>
+    <div class="ticket" id="ticket-display">
+      <div class="ticket-evento">Parroquia Sagrada Familia · 7 de junio 2025</div>
+      <div class="ticket-nombre" id="t-nombre"></div>
+      <div id="qr-container"></div>
+      <div class="ticket-codigo" id="t-codigo"></div>
+      <div class="ticket-detalle" id="t-detalle"></div>
+      <hr class="divider">
+      <div style="font-size:.7rem;color:var(--texto-muted)">Retiro 12:00–13:00 · French 1.600 · Llevar bandeja 🍽️</div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap">
+      <button class="btn btn-primary" style="flex:1" onclick="compartirTicket()">📲 Compartir</button>
+      <button class="btn btn-secondary" style="flex:1" onclick="imprimirTicket()">🖨️ Imprimir</button>
+    </div>
+    <button class="btn btn-secondary btn-full" style="margin-top:8px" onclick="closeModal('modal-ticket')">Cerrar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-detalle">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-detalle')">✕</button>
+    <div id="modal-text-content"></div>
+  </div>
+</div>
+
+<script>
+const PRECIO = 22000;
+
+const FB_CONFIG = {
+  apiKey: "AIzaSyCHwBXj4_8QE5SdEnYX6Edi9MBMb0FUwic",
+  projectId: "ventapollos-psf2026",
+  databaseURL: "https://ventapollos-psf2026-default-rtdb.firebaseio.com" // <-- REEMPLAZÁ CON TU URL
+};
+
+let db             = null;
+let currentUser    = null;
+let currentRole    = null;
+let isRegisterMode = false;
+let allVentas      = [];
+let eventoFilter   = 'todos';
+let misFilter      = 'todos';
+let currentTicket  = null;
+let html5QrcodeScanner = null;
+
+function dbg(msg) {
+  const el = document.getElementById('debug-log');
+  if (!el) return;
+  el.innerHTML += '\n' + msg;
+  el.scrollTop = el.scrollHeight;
+}
+
+function initFirebase() {
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(FB_CONFIG);
+    }
+    db = firebase.database();
+    setFbStatus('ok', '✅ Servidor Online');
+    dbg('Conectado de forma directa.');
+    
+    var sUser = sessionStorage.getItem('usuario');
+    var sRole = sessionStorage.getItem('rol');
+    if (sUser && sRole) {
+      currentUser = sUser;
+      currentRole = sRole;
+      applySession();
+    }
+  } catch(e) {
+    setFbStatus('err', '❌ Error de Conexión');
+    dbg('Error: ' + e.message);
+  }
+}
+
+function setFbStatus(type, msg) {
+  const bar = document.getElementById('fb-status');
+  const txt = document.getElementById('fb-status-text');
+  if (bar) bar.className = 'status-bar ' + type;
+  if (txt) txt.textContent = msg;
+}
+
+window.addEventListener('load', function() {
+  initFirebase();
+});
+
+function toggleAuthMode() {
+  isRegisterMode = !isRegisterMode;
+  const groupNombre = document.getElementById('group-nombre');
+  const btnAuth = document.getElementById('btn-auth');
+  const toggleLink = document.getElementById('auth-toggle');
+  
+  if (isRegisterMode) {
+    groupNombre.style.display = 'block';
+    btnAuth.textContent = 'Registrarse e Ingresar →';
+    toggleLink.textContent = '¿Ya tenés usuario? Iniciar sesión';
+  } else {
+    groupNombre.style.display = 'none';
+    btnAuth.textContent = 'Ingresar →';
+    toggleLink.textContent = '¿No tenés usuario? Registrarse';
+  }
+}
+
+function handleAuth() {
+  var user = document.getElementById('login-user').value.trim().toLowerCase();
+  var pass = document.getElementById('login-pass').value.trim();
+  var nombre = document.getElementById('login-nombre').value.trim();
+  var cleanUser = user.replace(/[.#$\[\]\/]/g, "_");
+
+  if (!user || !pass) { showToast('Completá usuario y contraseña', 'error'); return; }
+
+  if (isRegisterMode) {
+    if (!nombre) { showToast('Ingresá tu nombre completo', 'error'); return; }
+    
+    db.ref('usuarios/' + cleanUser).once('value', function(snap) {
+      if (snap.exists()) {
+        showToast('El usuario ya existe', 'error');
+      } else {
+        var rol = cleanUser.includes('admin') ? 'admin' : 'vendedor';
+        var nuevoUsuario = { usuario: cleanUser, clave: pass, nombre: nombre, rol: rol };
+        
+        db.ref('usuarios/' + cleanUser).set(nuevoUsuario, function(err) {
+          if (err) {
+            showToast('Error: ' + err.message, 'error');
+          } else {
+            showToast('¡Registro exitoso!', 'success');
+            currentUser = nombre;
+            currentRole = rol;
+            sessionStorage.setItem('usuario', currentUser);
+            sessionStorage.setItem('rol', currentRole);
+            applySession();
+          }
+        });
+      }
+    });
+  } else {
+    db.ref('usuarios/' + cleanUser).once('value', function(snap) {
+      var datos = snap.val();
+      if (datos && datos.clave === pass) {
+        showToast('¡Ingreso correcto!', 'success');
+        currentUser = datos.nombre;
+        currentRole = datos.rol;
+        sessionStorage.setItem('usuario', currentUser);
+        sessionStorage.setItem('rol', currentRole);
+        applySession();
+      } else {
+        showToast('Usuario o contraseña incorrectos', 'error');
+      }
+    });
+  }
+}
+
+function applySession() {
+  document.getElementById('login-overlay').classList.remove('open');
+  document.getElementById('header-user').textContent = currentUser + ' · ' + (currentRole==='admin'?'🔑 Admin':'🧑 Vendedor');
+
+  if (currentRole === 'admin') {
+    document.querySelectorAll('.admin-only').forEach(function(el){ el.style.display='flex'; });
+  } else {
+    document.querySelectorAll('.admin-only').forEach(function(el){ el.style.display='none'; });
+  }
+  iniciarEscuchaVentas();
+}
+
+function logout() {
+  stopCamera();
+  sessionStorage.clear();
+  location.reload();
+}
+
+function switchTab(tab) {
+  stopCamera(); // Cierra cámara por si cambian de pestaña mientras escanean
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.querySelector('[data-tab="'+tab+'"]').classList.add('active');
+}
+
+// ===== NUEVA FUNCIÓN: LOGÍSTICA DE ESCANEO QR =====
+function toggleCamera() {
+  const region = document.getElementById('scanner-region');
+  if (region.style.display === 'block') {
+    stopCamera();
+  } else {
+    // 1. Validar si el entorno permite cámaras
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert("⚠️ ERROR: Tu navegador o tu conexión NO permiten usar la cámara.\n\nMotivos comunes:\n1. No estás usando HTTPS (la URL no empieza con https://).\n2. Estás abriendo el archivo directamente (file:///...).");
+      return;
+    }
+
+    region.style.display = 'block';
+    html5QrcodeScanner = new Html5Qrcode("scanner-region");
+    
+    html5QrcodeScanner.start(
+      { facingMode: "environment" }, 
+      { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1.0 },
+      function(codigoScaneado) {
+        stopCamera();
+        verDetalle(codigoScaneado.trim().toUpperCase(), true);
+      },
+      function(error) { /* Silenciar escaneos fallidos */ }
+    ).catch(function(err) {
+      console.error("Error de cámara:", err);
+      // 2. Si el entorno es seguro pero falla, el problema es el permiso físico
+      alert("🚫 ERROR DE PERMISOS: La base técnica está bien, pero el teléfono o el navegador tienen bloqueado el acceso a la cámara para este sitio. Revisá los permisos del navegador.");
+      region.style.display = 'none';
+    });
+  }
+}
+
+function stopCamera() {
+  const region = document.getElementById('scanner-region');
+  if (html5QrcodeScanner) {
+    html5QrcodeScanner.stop().then(function() {
+      html5QrcodeScanner = null;
+      region.style.display = 'none';
+    }).catch(function(err){ region.style.display = 'none'; });
+  } else {
+    region.style.display = 'none';
+  }
+}
+
+function generarCodigo() {
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var c = '';
+  for (var i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+  return c;
+}
+
+function iniciarEscuchaVentas() {
+  if (!db) return;
+  db.ref('ventas').on('value', function(snapshot) {
+    var data = snapshot.val();
+    allVentas = [];
+    if (data) {
+      allVentas = Object.values(data).sort(function(a,b){
+        return new Date(b.fechaRegistro) - new Date(a.fechaRegistro);
+      });
+    }
+    renderMisVentas();
+    renderEvento();
+    renderResumen();
+  });
+}
+
+function registrarVenta() {
+  var nombre       = document.getElementById('v-nombre').value.trim();
+  var apellido     = document.getElementById('v-apellido').value.trim();
+  var telephone    = document.getElementById('v-telefono').value.trim();
+  var direccion    = document.getElementById('v-direccion').value.trim();
+  var cantidad     = parseInt(document.getElementById('v-cantidad').value) || 1;
+  var intermediario= document.getElementById('v-intermediario').value.trim();
+  var obs          = document.getElementById('v-obs').value.trim();
+  var pago         = document.getElementById('v-pago').value;
+
+  if (!nombre || !apellido) { showToast('Nombre y apellido requeridos', 'error'); return; }
+
+  var btn = document.getElementById('btn-registrar');
+  btn.disabled = true;
+
+  var codigo = generarCodigo();
+  var venta = {
+    codigo: codigo, nombre: nombre, apellido: apellido,
+    telefono: telephone, direccion: direccion, cantidad: cantidad,
+    intermediario: intermediario, obs: obs, pago: pago,
+    estado: 'pendiente', vendedor: currentUser,
+    fechaRegistro: new Date().toISOString()
+  };
+
+  db.ref('ventas/' + codigo).set(venta, function(error) {
+    btn.disabled = false;
+    if (error) {
+      showToast('Error al guardar: ' + error.message, 'error');
+    } else {
+      showToast('✅ Venta registrada', 'success');
+      mostrarTicket(venta);
+      limpiarForm();
+    }
+  });
+}
+
+function limpiarForm() {
+  ['v-nombre','v-apellido','v-telefono','v-direccion','v-intermediario','v-obs'].forEach(function(id) {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('v-cantidad').value = 1;
+  document.getElementById('v-pago').value = 'pendiente';
+}
+
+function renderMisVentas() {
+  var lista = document.getElementById('mis-lista');
+  var misVentas = allVentas.filter(function(v){ return v.vendedor === currentUser; });
+  
+  if (misFilter !== 'todos') {
+    misVentas = misVentas.filter(function(v){ return v.estado === misFilter; });
+  }
+  if (!misVentas.length) {
+    lista.innerHTML = '<div class="empty-state"><span class="empty-icon">📭</span>No hay ventas registradas.</div>';
+    return;
+  }
+  lista.innerHTML = misVentas.map(function(v){ return itemHTML(v, false); }).join('');
+}
+
+function filtrarMis(filter, el) {
+  misFilter = filter;
+  document.querySelectorAll('#mis-chips .chip').forEach(function(c){ c.classList.remove('active'); });
+  el.classList.add('active');
+  renderMisVentas();
+}
+
+function renderEvento() {
+  var searchInput = document.getElementById('evento-search');
+  var q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+  var lista = document.getElementById('evento-lista');
+  
+  var f = allVentas.slice();
+  if (eventoFilter !== 'todos') f = f.filter(function(v){ return v.estado === eventoFilter; });
+  if (q) f = f.filter(function(v){
+    return v.codigo.toLowerCase().includes(q) || v.nombre.toLowerCase().includes(q) || v.apellido.toLowerCase().includes(q);
+  });
+
+  if (!f.length) {
+    lista.innerHTML = '<div class="empty-state"><span class="empty-icon">🔍</span>Sin resultados.</div>';
+    return;
+  }
+  lista.innerHTML = f.map(function(v){ return itemHTML(v, true); }).join('');
+}
+
+function filtrarEvento(filter, el) {
+  eventoFilter = filter;
+  document.querySelectorAll('#evento-chips .chip').forEach(function(c){ c.classList.remove('active'); });
+  el.classList.add('active');
+  renderEvento();
+}
+
+function itemHTML(v, adminView) {
+  var badge = v.estado === 'entregado' ? '<span class="badge badge-delivered">✅ Entregado</span>' : '<span class="badge badge-pending">⏳ Pendiente</span>';
+  return '<div class="venta-item '+(v.estado==='entregado'?'entregado':'')+'" onclick="verDetalle(\''+v.codigo+'\','+adminView+')">'+
+    '<div class="venta-header"><div><div class="venta-nombre">'+v.nombre+' '+v.apellido+'</div><div class="venta-codigo">'+v.codigo+'</div></div>'+badge+'</div>'+
+    '<div class="venta-meta"><span>🐔 '+v.cantidad+' pollos</span>'+(v.telefono?'<span>📱 '+v.telefono+'</span>':'')+(adminView?'<span>🧑 '+v.vendedor+'</span>':'')+'</div></div>';
+}
+
+function verDetalle(codigo, adminView) {
+  var v = allVentas.find(function(x){ return x.codigo === codigo; });
+  if (!v) { showToast('Código de ticket no válido', 'error'); return; }
+
+  var badge = v.estado === 'entregado' ? '<span class="badge badge-delivered">✅ Entregado</span>' : '<span class="badge badge-pending">⏳ Pendiente</span>';
+  var btns = '';
+  if (adminView) {
+    btns += v.estado !== 'entregado' 
+      ? '<button class="btn btn-success btn-full" style="margin-bottom:8px" onclick="cambiarEstado(\''+codigo+'\',\'entregado\')">✅ Marcar como ENTREGADO</button>'
+      : '<button class="btn btn-danger btn-full" style="margin-bottom:8px" onclick="cambiarEstado(\''+codigo+'\',\'pendiente\')">↩️ Revertir Entrega</button>';
+  }
+  btns += '<button class="btn btn-secondary btn-full" onclick="mostrarTicketCodigo(\''+codigo+'\')">🎟️ Ver ticket / QR</button>';
+
+  document.getElementById('modal-text-content').innerHTML = '<div>'+
+    '<h2 style="font-family:\'Playfair Display\',serif;color:var(--verde);margin-bottom:.5rem">'+v.nombre+' '+v.apellido+' '+badge+'</h2>'+
+    fila('Código', v.codigo)+fila('Cantidad', v.cantidad)+fila('Pago', v.pago)+
+    (v.telefono?fila('Teléfono',v.telefono):'')+(v.direccion?fila('Dirección',v.direccion):'')+(v.obs?fila('Obs.',v.obs):'')+
+    fila('Vendedor',v.vendedor)+
+    (v.fechaEntrega ? fila('Entregado', new Date(v.fechaEntrega).toLocaleTimeString('es-AR') + ' - ' + new Date(v.fechaEntrega).toLocaleDateString('es-AR')) : '') +
+    (v.entregadoPor ? fila('Entregó', v.entregadoPor) : '') +
+    '<hr class="divider">'+btns+'</div>';
+
+  document.getElementById('modal-detalle').classList.add('open');
+}
+
+function fila(k,v) { return '<div class="info-row"><span class="info-key">'+k+'</span><span class="info-val">'+v+'</span></div>'; }
+
+function cambiarEstado(codigo, nuevoEstado) {
+  var dataUpdate = { estado: nuevoEstado };
+  if(nuevoEstado === 'entregado') {
+    dataUpdate.fechaEntrega = new Date().toISOString();
+    dataUpdate.entregadoPor = currentUser;
+  } else {
+    dataUpdate.fechaEntrega = null;
+    dataUpdate.entregadoPor = null;
+  }
+
+  db.ref('ventas/' + codigo).update(dataUpdate, function(error) {
+    if (!error) {
+      showToast(nuevoEstado === 'entregado' ? '✅ Pollo entregado con éxito' : 'Entrega revertida', 'success');
+      closeModal('modal-detalle');
+    }
+  });
+}
+
+function mostrarTicket(venta) {
+  currentTicket = venta;
+  document.getElementById('t-nombre').textContent = venta.nombre + ' ' + venta.apellido;
+  document.getElementById('t-codigo').textContent = venta.codigo;
+  document.getElementById('t-detalle').textContent = venta.cantidad + ' pollo(s) · $' + (venta.cantidad * PRECIO).toLocaleString('es-AR');
+  
+  var qrDiv = document.getElementById('qr-container');
+  qrDiv.innerHTML = '';
+  new QRCode(qrDiv, { text: venta.codigo, width: 120, height: 120, colorDark: '#0F6E56' });
+  document.getElementById('modal-ticket').classList.add('open');
+}
+
+function mostrarTicketCodigo(codigo) {
+  var v = allVentas.find(function(x){ return x.codigo === codigo; });
+  if (v) { closeModal('modal-detalle'); mostrarTicket(v); }
+}
+
+function compartirTicket() {
+  if (!currentTicket) return;
+  var txt = '🐔 Parroquia Sagrada Familia\n📋 Comprador: ' + currentTicket.nombre + '\n🔑 Código: *' + currentTicket.codigo + '*\n🐓 Cantidad: ' + currentTicket.cantidad;
+  if (navigator.share) { navigator.share({ title: 'Ticket', text: txt }); } 
+  else { navigator.clipboard.writeText(txt); showToast('Copiado al portapapeles', 'success'); }
+}
+
+function imprimirTicket() { window.print(); }
+
+function renderResumen() {
+  var total = allVentas.reduce(function(s,v){ return s+(v.cantidad||0); }, 0);
+  var ent = allVentas.filter(function(v){ return v.estado==='entregado'; }).reduce(function(s,v){ return s+(v.cantidad||0); }, 0);
+  
+  document.getElementById('st-total').textContent = total;
+  document.getElementById('st-entregados').textContent = ent;
+  document.getElementById('st-pendientes').textContent = total - ent;
+  document.getElementById('res-recaudacion').textContent = '$' + (total * PRECIO).toLocaleString('es-AR');
+
+  var porV = {};
+  allVentas.forEach(function(v) {
+    if (!porV[v.vendedor]) porV[v.vendedor] = { t:0, e:0 };
+    porV[v.vendedor].t += v.cantidad||0;
+    if (v.estado==='entregado') porV[v.vendedor].e += v.cantidad||0;
+  });
+  document.getElementById('res-vendedores').innerHTML =
+    Object.entries(porV).sort(function(a,b){ return b[1].t-a[1].t; })
+    .map(function(x){ return fila('🧑 '+x[0], x[1].e+'/'+x[1].t+' pollos'); }).join('') ||
+    '<p style="color:var(--texto-muted);font-size:.85rem">Sin datos aún</p>';
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function showToast(msg, type) {
+  var t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast show ' + type;
+  setTimeout(function(){ t.classList.remove('show'); }, 3000);
+}
+</script>
+
+<div class="modal-overlay" id="modal-detalle">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-detalle')">✕</button>
+    <div id="modal-text-content"></div>
+  </div>
+</div>
+
+</body>
+</html>
