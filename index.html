@@ -78,6 +78,10 @@ textarea{resize:vertical;min-height:70px;}
 .stat-dorado .stat-number{color:var(--dorado);}
 .stat-rojo .stat-number{color:var(--rojo);}
 
+.caja-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem;}
+.caja-card{background:white;border:1px solid var(--borde);border-radius:10px;padding:.85rem;}
+.caja-monto{font-size:1.2rem;font-weight:700;color:var(--texto);margin-top:2px;}
+
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem;}
 .chip{padding:5px 12px;border-radius:20px;font-size:.78rem;font-weight:500;cursor:pointer;border:1.5px solid var(--borde);background:white;color:var(--texto-muted);transition:all .15s;}
 .chip.active{background:var(--verde);color:white;border-color:var(--verde);}
@@ -111,10 +115,14 @@ textarea{resize:vertical;min-height:70px;}
 .info-key{color:var(--texto-muted);font-size:.78rem;}
 .info-val{font-weight:500;text-align:right;max-width:62%;}
 
-/* Caja de búsqueda y escáner alineados */
 .search-wrapper{display:flex;gap:8px;margin-bottom:.75rem;}
 .btn-scan{background:var(--verde);color:white;border:none;border-radius:8px;padding:0 12px;cursor:pointer;font-size:1.2rem;display:flex;align-items:center;justify-content:center;}
 #scanner-region{width:100%;background:black;border-radius:8px;overflow:hidden;margin-bottom:1rem;display:none;}
+
+.vendedores-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:.5rem;}
+.vendedores-table th{text-align:left;padding:8px;background:var(--gris-claro);color:var(--texto-muted);font-weight:600;text-transform:uppercase;font-size:.7rem;}
+.vendedores-table td{padding:10px 8px;border-bottom:1px solid var(--gris-claro);vertical-align:middle;}
+.btn-action-sm{padding:4px 8px;font-size:.72rem;border-radius:4px;font-weight:600;}
 
 .debug-box{background:#1a1a2e;color:#00ff88;font-family:monospace;font-size:.72rem;border-radius:8px;padding:.75rem;margin-top:.75rem;text-align:left;max-height:120px;overflow-y:auto;line-height:1.6;}
 .toggle-link{color:var(--verde-medio);cursor:pointer;font-size:.82rem;font-weight:600;text-decoration:underline;display:inline-block;margin-top:12px;}
@@ -135,10 +143,23 @@ textarea{resize:vertical;min-height:70px;}
       <span id="fb-status-text">Conectando...</span>
     </div>
 
-    <div class="form-group" style="text-align:left; display:none;" id="group-nombre">
-      <label>Tu nombre completo</label>
-      <input type="text" id="login-nombre" placeholder="Ej: María González" />
+    <div id="register-fields" style="display:none;">
+      <div class="form-row">
+        <div class="form-group" style="text-align:left">
+          <label>Nombre *</label>
+          <input type="text" id="login-nombre" placeholder="Juan" />
+        </div>
+        <div class="form-group" style="text-align:left">
+          <label>Apellido *</label>
+          <input type="text" id="login-apellido" placeholder="Pérez" />
+        </div>
+      </div>
+      <div class="form-group" style="text-align:left">
+        <label>Teléfono de contacto *</label>
+        <input type="tel" id="login-telefono" placeholder="342 1234567" />
+      </div>
     </div>
+
     <div class="form-group" style="text-align:left">
       <label>Usuario</label>
       <input type="text" id="login-user" placeholder="Ingresá tu usuario" />
@@ -170,14 +191,25 @@ textarea{resize:vertical;min-height:70px;}
     <span class="tab-icon">📜</span>Mis ventas
   </div>
   <div class="tab admin-only" data-tab="evento" onclick="switchTab('evento')" style="display:none">
-    <span class="tab-icon">🎪</span>Entrega
+    <span class="tab-icon">🔍</span>Entrega
   </div>
   <div class="tab admin-only" data-tab="resumen" onclick="switchTab('resumen')" style="display:none">
     <span class="tab-icon">📊</span>Resumen
   </div>
+  <div class="tab admin-only" data-tab="usuarios" onclick="switchTab('usuarios')" style="display:none">
+    <span class="tab-icon">👥</span>Vendedores
+  </div>
 </div>
 
 <div class="page active" id="tab-vender">
+  <div class="card" id="card-mis-metricas" style="background:var(--verde-claro); border-color:var(--verde-medio); display:none;">
+    <div class="card-title" style="color:var(--verde); margin-bottom:0.5rem; font-size:0.9rem;">📈 Mis Métricas de Venta</div>
+    <div style="display:flex; gap:15px; font-size:0.85rem;">
+      <div><strong>Ventas Directas:</strong> <span id="vendedor-total-directo">0</span> pollos</div>
+      <div><strong>Por Intermediarios:</strong> <span id="vendedor-total-intermed">0</span> pollos</div>
+    </div>
+  </div>
+
   <div class="card">
     <div class="card-title">🛒 Nueva venta</div>
     <div class="form-row">
@@ -218,14 +250,11 @@ textarea{resize:vertical;min-height:70px;}
 <div class="page" id="tab-evento">
   <div class="card">
     <div class="card-title">🔍 Entrega de Pedidos</div>
-    
     <div class="search-wrapper">
       <input type="text" id="evento-search" placeholder="Buscar por código, nombre o apellido..." oninput="renderEvento()" />
       <button class="btn-scan" onclick="toggleCamera()" title="Escanear QR con la cámara">📷 Scan</button>
     </div>
-
     <div id="scanner-region"></div>
-
     <div class="chips" id="evento-chips">
       <div class="chip active" onclick="filtrarEvento('todos',this)">Todos</div>
       <div class="chip" onclick="filtrarEvento('pendiente',this)">Sin entregar</div>
@@ -241,14 +270,51 @@ textarea{resize:vertical;min-height:70px;}
     <div class="stat-card stat-verde"><div class="stat-number" id="st-entregados">–</div><div class="stat-label">Entregados</div></div>
     <div class="stat-card stat-rojo"><div class="stat-number" id="st-pendientes">–</div><div class="stat-label">Pendientes</div></div>
   </div>
+
+  <div class="caja-grid">
+    <div class="caja-card" style="border-left: 4px solid #BA7517;">
+      <div class="stat-label">💵 Total en Efectivo</div>
+      <div class="caja-monto" id="caja-efectivo">$0</div>
+      <div style="font-size:0.7rem; color:var(--texto-muted);" id="caja-efectivo-cant">0 pollos</div>
+    </div>
+    <div class="caja-card" style="border-left: 4px solid #1D9E75;">
+      <div class="stat-label">✅ Por Transferencia</div>
+      <div class="caja-monto" id="caja-transferencia">$0</div>
+      <div style="font-size:0.7rem; color:var(--texto-muted);" id="caja-transferencia-cant">0 pollos</div>
+    </div>
+  </div>
+
   <div class="card">
-    <div class="card-title">📊 Por vendedor</div>
+    <div class="card-title">💰 Recaudación Bruta Total Estimada</div>
+    <div id="res-recaudacion" style="font-size:1.6rem;font-weight:700;color:var(--verde)">$0</div>
+    <p style="font-size:.75rem;color:var(--texto-muted);margin-top:4px">$22.000 por unidad</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 Ventas Desglosadas por Vendedor</div>
     <div id="res-vendedores"></div>
   </div>
+</div>
+
+<div class="page" id="tab-usuarios">
   <div class="card">
-    <div class="card-title">💰 Recaudación estimada</div>
-    <div id="res-recaudacion" style="font-size:1.6rem;font-weight:700;color:var(--verde)"></div>
-    <p style="font-size:.75rem;color:var(--texto-muted);margin-top:4px">$22.000 por pollo</p>
+    <div class="card-title">👥 Registro y Roles de Vendedores</div>
+    <div style="overflow-x: auto;">
+      <table class="vendedores-table">
+        <thead>
+          <tr>
+            <th>Nombre Completo</th>
+            <th>Teléfono</th>
+            <th>Usuario ID</th>
+            <th>Rol Actual</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody id="lista-usuarios-tabla">
+          <tr><td colspan="5" style="text-align:center; color:var(--texto-muted);">Cargando listado...</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 
@@ -283,17 +349,20 @@ textarea{resize:vertical;min-height:70px;}
 <script>
 const PRECIO = 22000;
 
+// CONFIGURACIÓN DE TU BASE DE DATOS REALTIME
 const FB_CONFIG = {
   apiKey: "AIzaSyCHwBXj4_8QE5SdEnYX6Edi9MBMb0FUwic",
   projectId: "ventapollos-psf2026",
-  databaseURL: "https://ventapollos-psf2026-default-rtdb.firebaseio.com" // <-- REEMPLAZÁ CON TU URL
+  databaseURL: "https://ventapollos-psf2026-default-rtdb.firebaseio.com" // <-- COLOCÁ ACÁ TU URL DE FIREBASE
 };
 
 let db             = null;
-let currentUser    = null;
+let currentUser    = null; 
+let currentUserKey = null; 
 let currentRole    = null;
 let isRegisterMode = false;
 let allVentas      = [];
+let allUsuarios    = {};
 let eventoFilter   = 'todos';
 let misFilter      = 'todos';
 let currentTicket  = null;
@@ -313,11 +382,13 @@ function initFirebase() {
     }
     db = firebase.database();
     setFbStatus('ok', '✅ Servidor Online');
-    dbg('Conectado de forma directa.');
+    dbg('Firebase sincronizado.');
     
+    var sUserKey = sessionStorage.getItem('usuarioKey');
     var sUser = sessionStorage.getItem('usuario');
     var sRole = sessionStorage.getItem('rol');
-    if (sUser && sRole) {
+    if (sUserKey && sUser && sRole) {
+      currentUserKey = sUserKey;
       currentUser = sUser;
       currentRole = sRole;
       applySession();
@@ -341,16 +412,16 @@ window.addEventListener('load', function() {
 
 function toggleAuthMode() {
   isRegisterMode = !isRegisterMode;
-  const groupNombre = document.getElementById('group-nombre');
+  const regFields = document.getElementById('register-fields');
   const btnAuth = document.getElementById('btn-auth');
   const toggleLink = document.getElementById('auth-toggle');
   
   if (isRegisterMode) {
-    groupNombre.style.display = 'block';
+    regFields.style.display = 'block';
     btnAuth.textContent = 'Registrarse e Ingresar →';
     toggleLink.textContent = '¿Ya tenés usuario? Iniciar sesión';
   } else {
-    groupNombre.style.display = 'none';
+    regFields.style.display = 'none';
     btnAuth.textContent = 'Ingresar →';
     toggleLink.textContent = '¿No tenés usuario? Registrarse';
   }
@@ -359,31 +430,41 @@ function toggleAuthMode() {
 function handleAuth() {
   var user = document.getElementById('login-user').value.trim().toLowerCase();
   var pass = document.getElementById('login-pass').value.trim();
-  var nombre = document.getElementById('login-nombre').value.trim();
+  
+  if (!user || !pass) { showToast('Completá usuario y contraseña', 'error'); return; }
   var cleanUser = user.replace(/[.#$\[\]\/]/g, "_");
 
-  if (!user || !pass) { showToast('Completá usuario y contraseña', 'error'); return; }
-
   if (isRegisterMode) {
-    if (!nombre) { showToast('Ingresá tu nombre completo', 'error'); return; }
+    var nombre = document.getElementById('login-nombre').value.trim();
+    var apellido = document.getElementById('login-apellido').value.trim();
+    var telefono = document.getElementById('login-telefono').value.trim();
+
+    if (!nombre || !apellido || !telefono) { showToast('Completá todos los campos obligatorios', 'error'); return; }
     
     db.ref('usuarios/' + cleanUser).once('value', function(snap) {
       if (snap.exists()) {
-        showToast('El usuario ya existe', 'error');
+        showToast('El nombre de usuario ya está tomado', 'error');
       } else {
-        var rol = cleanUser.includes('admin') ? 'admin' : 'vendedor';
-        var nuevoUsuario = { usuario: cleanUser, clave: pass, nombre: nombre, rol: rol };
+        var rol = 'vendedor'; 
+        if(cleanUser === 'admin') { rol = 'admin'; }
+
+        var nuevoUsuario = { 
+          usuario: cleanUser, 
+          clave: pass, 
+          nombre: nombre, 
+          apellido: apellido, 
+          telefono: telefono, 
+          rol: rol 
+        };
         
         db.ref('usuarios/' + cleanUser).set(nuevoUsuario, function(err) {
-          if (err) {
-            showToast('Error: ' + err.message, 'error');
-          } else {
+          if (err) { showToast('Error: ' + err.message, 'error'); } 
+          else {
             showToast('¡Registro exitoso!', 'success');
-            currentUser = nombre;
+            currentUserKey = cleanUser;
+            currentUser = nombre + " " + apellido;
             currentRole = rol;
-            sessionStorage.setItem('usuario', currentUser);
-            sessionStorage.setItem('rol', currentRole);
-            applySession();
+            guardarYEntrar();
           }
         });
       }
@@ -393,16 +474,22 @@ function handleAuth() {
       var datos = snap.val();
       if (datos && datos.clave === pass) {
         showToast('¡Ingreso correcto!', 'success');
-        currentUser = datos.nombre;
+        currentUserKey = cleanUser;
+        currentUser = datos.nombre + " " + datos.apellido;
         currentRole = datos.rol;
-        sessionStorage.setItem('usuario', currentUser);
-        sessionStorage.setItem('rol', currentRole);
-        applySession();
+        guardarYEntrar();
       } else {
         showToast('Usuario o contraseña incorrectos', 'error');
       }
     });
   }
+}
+
+function guardarYEntrar() {
+  sessionStorage.setItem('usuarioKey', currentUserKey);
+  sessionStorage.setItem('usuario', currentUser);
+  sessionStorage.setItem('rol', currentRole);
+  applySession();
 }
 
 function applySession() {
@@ -411,6 +498,7 @@ function applySession() {
 
   if (currentRole === 'admin') {
     document.querySelectorAll('.admin-only').forEach(function(el){ el.style.display='flex'; });
+    iniciarEscuchaUsuarios();
   } else {
     document.querySelectorAll('.admin-only').forEach(function(el){ el.style.display='none'; });
   }
@@ -424,28 +512,24 @@ function logout() {
 }
 
 function switchTab(tab) {
-  stopCamera(); // Cierra cámara por si cambian de pestaña mientras escanean
+  stopCamera();
   document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
   document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
   document.getElementById('tab-'+tab).classList.add('active');
   document.querySelector('[data-tab="'+tab+'"]').classList.add('active');
 }
 
-// ===== NUEVA FUNCIÓN: LOGÍSTICA DE ESCANEO QR =====
 function toggleCamera() {
   const region = document.getElementById('scanner-region');
   if (region.style.display === 'block') {
     stopCamera();
   } else {
-    // 1. Validar si el entorno permite cámaras
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      alert("⚠️ ERROR: Tu navegador o tu conexión NO permiten usar la cámara.\n\nMotivos comunes:\n1. No estás usando HTTPS (la URL no empieza con https://).\n2. Estás abriendo el archivo directamente (file:///...).");
+      alert("Tu navegador o conexión segura HTTPS no permiten activar la cámara.");
       return;
     }
-
     region.style.display = 'block';
     html5QrcodeScanner = new Html5Qrcode("scanner-region");
-    
     html5QrcodeScanner.start(
       { facingMode: "environment" }, 
       { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1.0 },
@@ -453,11 +537,9 @@ function toggleCamera() {
         stopCamera();
         verDetalle(codigoScaneado.trim().toUpperCase(), true);
       },
-      function(error) { /* Silenciar escaneos fallidos */ }
+      function(error) {}
     ).catch(function(err) {
-      console.error("Error de cámara:", err);
-      // 2. Si el entorno es seguro pero falla, el problema es el permiso físico
-      alert("🚫 ERROR DE PERMISOS: La base técnica está bien, pero el teléfono o el navegador tienen bloqueado el acceso a la cámara para este sitio. Revisá los permisos del navegador.");
+      alert("Permiso denegado al intentar abrir el lente de la cámara.");
       region.style.display = 'none';
     });
   }
@@ -469,7 +551,7 @@ function stopCamera() {
     html5QrcodeScanner.stop().then(function() {
       html5QrcodeScanner = null;
       region.style.display = 'none';
-    }).catch(function(err){ region.style.display = 'none'; });
+    }).catch(function(){ region.style.display = 'none'; });
   } else {
     region.style.display = 'none';
   }
@@ -480,6 +562,43 @@ function generarCodigo() {
   var c = '';
   for (var i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
   return c;
+}
+
+function iniciarEscuchaUsuarios() {
+  db.ref('usuarios').on('value', function(snapshot) {
+    allUsuarios = snapshot.val() || {};
+    renderUsuariosTabla();
+  });
+}
+
+function renderUsuariosTabla() {
+  var tabla = document.getElementById('lista-usuarios-tabla');
+  if (!tabla) return;
+  
+  var html = Object.values(allUsuarios).map(function(u) {
+    var esAdmin = u.rol === 'admin';
+    var botonAdmin = esAdmin 
+      ? '<span style="color:var(--verde); font-weight:bold;">👑 Es Admin</span>'
+      : '<button class="btn btn-secondary btn-action-sm" onclick="hacerAdmin(\''+u.usuario+'\')">🔑 Hacer Admin</button>';
+    
+    return '<tr>'+
+      '<td><strong>'+(u.apellido || '')+', '+(u.nombre || u.usuario)+'</strong></td>'+
+      '<td>'+(u.telefono || '–')+'</td>'+
+      '<td><span style="font-family:monospace; background:var(--gris-claro); padding:2px 6px; border-radius:4px;">'+u.usuario+'</span></td>'+
+      '<td>'+(esAdmin ? '🔑 Administrador' : '🧑 Vendedor')+'</td>'+
+      '<td>'+botonAdmin+'</td>'+
+    '</tr>';
+  }).join('');
+  
+  tabla.innerHTML = html || '<tr><td colspan="5" style="text-align:center;">No hay usuarios cargados.</td></tr>';
+}
+
+function hacerAdmin(usuarioKey) {
+  if (confirm("¿Estás seguro de que querés otorgar permisos de Administrador a este usuario?")) {
+    db.ref('usuarios/' + usuarioKey).update({ rol: 'admin' }, function(err) {
+      if (!err) { showToast('🔒 Rol actualizado correctamente', 'success'); }
+    });
+  }
 }
 
 function iniciarEscuchaVentas() {
@@ -495,7 +614,30 @@ function iniciarEscuchaVentas() {
     renderMisVentas();
     renderEvento();
     renderResumen();
+    calcularMisMetricasDirectas();
   });
+}
+
+function calcularMisMetricasDirectas() {
+  var metricasDiv = document.getElementById('card-mis-metricas');
+  if(!metricasDiv || !currentUser) return;
+  
+  metricasDiv.style.display = 'block';
+  var directas = 0;
+  var intermediarias = 0;
+
+  allVentas.forEach(function(v) {
+    if(v.vendedor === currentUser) {
+      if(v.intermediario && v.intermediario.length > 0) {
+        intermediarias += (v.cantidad || 0);
+      } else {
+        directas += (v.cantidad || 0);
+      }
+    }
+  });
+
+  document.getElementById('vendedor-total-directo').textContent = directas;
+  document.getElementById('vendedor-total-intermed').textContent = intermediarias;
 }
 
 function registrarVenta() {
@@ -590,9 +732,10 @@ function filtrarEvento(filter, el) {
 
 function itemHTML(v, adminView) {
   var badge = v.estado === 'entregado' ? '<span class="badge badge-delivered">✅ Entregado</span>' : '<span class="badge badge-pending">⏳ Pendiente</span>';
+  var subVendedorTxt = v.intermediario ? '<br><span style="font-size:0.7rem; color:var(--dorado);">👤 Sub-Venta: '+v.intermediario+'</span>' : '';
   return '<div class="venta-item '+(v.estado==='entregado'?'entregado':'')+'" onclick="verDetalle(\''+v.codigo+'\','+adminView+')">'+
     '<div class="venta-header"><div><div class="venta-nombre">'+v.nombre+' '+v.apellido+'</div><div class="venta-codigo">'+v.codigo+'</div></div>'+badge+'</div>'+
-    '<div class="venta-meta"><span>🐔 '+v.cantidad+' pollos</span>'+(v.telefono?'<span>📱 '+v.telefono+'</span>':'')+(adminView?'<span>🧑 '+v.vendedor+'</span>':'')+'</div></div>';
+    '<div class="venta-meta"><span>🐔 '+v.cantidad+' pollos</span>'+(v.telefono?'<span>📱 '+v.telefono+'</span>':'')+(adminView?'<span>🧑 '+v.vendedor+'</span>':'')+subVendedorTxt+'</div></div>';
 }
 
 function verDetalle(codigo, adminView) {
@@ -610,9 +753,10 @@ function verDetalle(codigo, adminView) {
 
   document.getElementById('modal-text-content').innerHTML = '<div>'+
     '<h2 style="font-family:\'Playfair Display\',serif;color:var(--verde);margin-bottom:.5rem">'+v.nombre+' '+v.apellido+' '+badge+'</h2>'+
-    fila('Código', v.codigo)+fila('Cantidad', v.cantidad)+fila('Pago', v.pago)+
-    (v.telefono?fila('Teléfono',v.telefono):'')+(v.direccion?fila('Dirección',v.direccion):'')+(v.obs?fila('Obs.',v.obs):'')+
-    fila('Vendedor',v.vendedor)+
+    fila('Código', v.codigo)+fila('Cantidad', v.cantidad)+fila('Total', '$' + (v.cantidad*PRECIO).toLocaleString('es-AR'))+
+    fila('Método Pago', v.pago==='transferencia'?'✅ Transferencia': v.pago==='efectivo'?'💵 Efectivo':'⏳ Pendiente')+
+    (v.telefono?fila('Teléfono',v.telefono):'')+(v.direccion?fila('Dirección',v.direccion):'')+(v.intermediario?fila('Intermediario',v.intermediario):'')+(v.obs?fila('Obs.',v.obs):'')+
+    fila('Vendedor Principal',v.vendedor)+
     (v.fechaEntrega ? fila('Entregado', new Date(v.fechaEntrega).toLocaleTimeString('es-AR') + ' - ' + new Date(v.fechaEntrega).toLocaleDateString('es-AR')) : '') +
     (v.entregadoPor ? fila('Entregó', v.entregadoPor) : '') +
     '<hr class="divider">'+btns+'</div>';
@@ -666,6 +810,18 @@ function compartirTicket() {
 
 function imprimirTicket() { window.print(); }
 
+function closeModal(id) { 
+  document.getElementById(id).classList.remove('open'); 
+}
+
+function showToast(msg, type) {
+  var t = document.getElementById('toast');
+  if(!t) return;
+  t.textContent = msg;
+  t.className = 'toast show ' + (type || '');
+  setTimeout(function(){ t.classList.remove('show'); }, 3000);
+}
+
 function renderResumen() {
   var total = allVentas.reduce(function(s,v){ return s+(v.cantidad||0); }, 0);
   var ent = allVentas.filter(function(v){ return v.estado==='entregado'; }).reduce(function(s,v){ return s+(v.cantidad||0); }, 0);
@@ -675,31 +831,40 @@ function renderResumen() {
   document.getElementById('st-pendientes').textContent = total - ent;
   document.getElementById('res-recaudacion').textContent = '$' + (total * PRECIO).toLocaleString('es-AR');
 
+  var pollosEfectivo = 0;
+  var pollosTransfer = 0;
+
+  allVentas.forEach(function(v){
+    if(v.pago === 'efectivo') { pollosEfectivo += (v.cantidad || 0); }
+    if(v.pago === 'transferencia') { pollosTransfer += (v.cantidad || 0); }
+  });
+
+  document.getElementById('caja-efectivo').textContent = '$' + (pollosEfectivo * PRECIO).toLocaleString('es-AR');
+  document.getElementById('caja-efectivo-cant').textContent = pollosEfectivo + ' pollos';
+  
+  document.getElementById('caja-transferencia').textContent = '$' + (pollosTransfer * PRECIO).toLocaleString('es-AR');
+  document.getElementById('caja-transferencia-cant').textContent = pollosTransfer + ' pollos';
+
   var porV = {};
   allVentas.forEach(function(v) {
-    if (!porV[v.vendedor]) porV[v.vendedor] = { t:0, e:0 };
-    porV[v.vendedor].t += v.cantidad||0;
-    if (v.estado==='entregado') porV[v.vendedor].e += v.cantidad||0;
+    if (!porV[v.vendedor]) porV[v.vendedor] = { directos: 0, intermediarios: 0 };
+    if(v.intermediario && v.intermediario.length > 0) {
+      porV[v.vendedor].intermediarios += (v.cantidad || 0);
+    } else {
+      porV[v.vendedor].directos += (v.cantidad || 0);
+    }
   });
-  document.getElementById('res-vendedores').innerHTML =
-    Object.entries(porV).sort(function(a,b){ return b[1].t-a[1].t; })
-    .map(function(x){ return fila('🧑 '+x[0], x[1].e+'/'+x[1].t+' pollos'); }).join('') ||
-    '<p style="color:var(--texto-muted);font-size:.85rem">Sin datos aún</p>';
-}
 
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-function showToast(msg, type) {
-  var t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast show ' + type;
-  setTimeout(function(){ t.classList.remove('show'); }, 3000);
+  document.getElementById('res-vendedores').innerHTML =
+    Object.entries(porV).sort(function(a,b){ return (b[1].directos + b[1].intermediarios) - (a[1].directos + a[1].intermediarios); })
+    .map(function(x){ 
+      var totalVendedor = x[1].directos + x[1].intermediarios;
+      return '<div style="padding: 6px 0; border-bottom:1px solid var(--gris-claro); font-size:0.85rem;">' +
+        '<strong>🧑 ' + x[0] + '</strong>: ' + totalVendedor + ' pollos totales ' +
+        '<span style="color:var(--texto-muted); font-size:0.75rem;">(' + x[1].directos + ' propios / ' + x[1].intermediarios + ' por sub-vendedores)</span>' +
+      '</div>';
+    }).join('') || '<p style="color:var(--texto-muted);font-size:.85rem">Sin datos aún</p>';
 }
 </script>
-
-<div class="modal-overlay" id="modal-detalle">
-  <div class="modal">
-    <button class="modal-close" onclick="closeModal('modal-detalle')">✕</button>
-    <div id="modal-text-content"></div>
-  </div>
-</div>
-
 </body>
 </html>
